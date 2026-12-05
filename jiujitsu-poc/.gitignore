@@ -1,0 +1,24 @@
+.venv/
+__pycache__/
+.pytest_cache/
+data/
+node_modules/
+.env.remote
+.env
+backups/
+
+# Databases
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite3-*
+*.db-*
+
+# Secrets
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Archives
+*.zip
