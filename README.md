@@ -42,6 +42,8 @@ Visitantes não precisam fazer login. A conta `ana` tem portal privado, progress
 | História | Endpoint(s) |
 |---|---|
 | U.01 | POST /api/login, GET /api/me, POST /api/logout |
+| V.01 | GET /api/public/agenda |
+| V.02 | GET /api/public/classes |
 | AD.02 | GET/POST /api/managers, PUT/DELETE /api/managers/{id} |
 | G.06 | GET/POST /api/enrollments |
 | G.10 | GET/PUT /api/rules |
