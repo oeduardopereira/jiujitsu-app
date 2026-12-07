@@ -15,17 +15,17 @@ async def guard(request,call_next):
 
 
 async def integrity(request,e):
-    RegistroErroService.registrar(request.method+' '+request.url.path,409)
+    RegistroErroService.registrarErro(request.method+' '+request.url.path,409)
     return JSONResponse({'detail':'Registro duplicado ou dados incompatíveis.'},status_code=409)
 
 
 async def domain_error(request,e):
-    RegistroErroService.registrar(request.method+' '+request.url.path,e.status_code)
+    RegistroErroService.registrarErro(request.method+' '+request.url.path,e.status_code)
     return JSONResponse({'detail':e.detail},status_code=e.status_code,headers=e.headers)
 
 
 async def unexpected(request,e):
-    RegistroErroService.registrar(request.method+' '+request.url.path,500)
+    RegistroErroService.registrarErro(request.method+' '+request.url.path,500)
     return JSONResponse({'detail':'Não foi possível completar a operação. Tente novamente.'},status_code=500)
 
 

@@ -1,8 +1,12 @@
 """Regras de negócio: gerentes."""
 
 import re
-from backend.core import fail, rows
-from backend.db import audit, now, password_hash
+import sqlite3
+from backend.repositories.gerentes import GerenteDAO, UsuarioDAO
+from backend.services.criptografia import CriptografiaService
+from backend.models.pessoas import GerenteDTO, Gerente
+from backend.core import fail
+from backend.db import audit, now
 
 
 def manager_values(d, creating):
@@ -16,31 +20,47 @@ def manager_values(d, creating):
 
 class GerenteService:
     @staticmethod
-    def listar(c,q):
-        return rows(c, "SELECT id,name,username,email,cpf,phone,birth,hired,salary_cents,shift,active FROM users WHERE role='GERENTE' AND (name LIKE ? OR username LIKE ?) ORDER BY name", ('%' + q + '%', '%' + q + '%'))
+    def validarCamposObrigatorios(d, criando):
+        return Gerente(*manager_values(d, criando))
 
     @staticmethod
-    def criar(c,d,u):
-        v = manager_values(d, True)
-        cur = c.execute("INSERT INTO users(name,username,email,cpf,phone,birth,hired,salary_cents,shift,password,role) VALUES(?,?,?,?,?,?,?,?,?,?,'GERENTE')", (*v, password_hash(d.password)))
-        audit(c, u['id'], 'gerente.criar', cur.lastrowid)
-        return {'id': cur.lastrowid}
+    def validarUnicidade(c, valores, idIgnorado=None):
+        _, username, email, cpf, *_ = valores.valores()
+        if (UsuarioDAO.existeEmail(c, email, idIgnorado)
+                or UsuarioDAO.existeCpf(c, cpf, idIgnorado)
+                or UsuarioDAO.existeNomeUsuario(c, username, idIgnorado)):
+            # Mesmo tratamento HTTP de violações UNIQUE da versão anterior.
+            raise sqlite3.IntegrityError('Registro duplicado ou dados incompatíveis.')
 
     @staticmethod
-    def atualizar(c,id,d,u):
-        v = manager_values(d, False)
-        if not c.execute("UPDATE users SET name=?,username=?,email=?,cpf=?,phone=?,birth=?,hired=?,salary_cents=?,shift=? WHERE id=? AND role='GERENTE'", (*v, id)).rowcount:
+    def buscarGerentes(c, q):
+        return [GerenteDTO(**r) for r in GerenteDAO.buscarPorFiltro(c, q)]
+
+    @staticmethod
+    def criarGerente(c, d, u):
+        v = GerenteService.validarCamposObrigatorios(d, True)
+        GerenteService.validarUnicidade(c, v)
+        id = GerenteDAO.inserir(c, v, CriptografiaService.gerarHash(d.password))
+        audit(c, u['id'], 'gerente.criar', id)
+        return {'id': id}
+
+    @staticmethod
+    def atualizarGerente(c, id, d, u):
+        v = GerenteService.validarCamposObrigatorios(d, False)
+        if not GerenteDAO.buscarPorId(c, id):
             fail('Gerente não encontrado.', 404)
+        GerenteService.validarUnicidade(c, v, id)
+        GerenteDAO.atualizar(c, id, v)
         if d.password:
-            c.execute('UPDATE users SET password=? WHERE id=?', (password_hash(d.password), id))
-            c.execute('DELETE FROM sessions WHERE user_id=?', (id,))
+            UsuarioDAO.alterarSenha(c, id, CriptografiaService.gerarHash(d.password))
+            UsuarioDAO.revogarSessoes(c, id)
         audit(c, u['id'], 'gerente.editar', id)
         return {'ok': True}
 
     @staticmethod
-    def inativar(c,id,u):
-        if not c.execute("UPDATE users SET active=0 WHERE id=? AND role='GERENTE'", (id,)).rowcount:
+    def deletarGerente(c, id, u):
+        if not GerenteDAO.buscarPorId(c, id) or not GerenteDAO.deletar(c, id):
             fail('Gerente não encontrado.', 404)
-        c.execute('DELETE FROM sessions WHERE user_id=?', (id,))
+        UsuarioDAO.revogarSessoes(c, id)
         audit(c, u['id'], 'gerente.inativar', id)
         return {'ok': True}

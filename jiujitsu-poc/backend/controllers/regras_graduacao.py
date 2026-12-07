@@ -12,15 +12,15 @@ router = APIRouter()
 
 class RegraGraduacaoController:
     @staticmethod
-    @router.get('/api/rules')
-    def listar(request: Request):
+    @router.get('/api/rules', name='listar')
+    def abrirRegrasGraduacao(request: Request):
         with tx() as c:
             user(c, request, 'ADMIN', 'GERENTE')
-            return RegraGraduacaoService.listar(c)
+            return RegraGraduacaoService.listarRegras(c)
 
     @staticmethod
-    @router.put('/api/rules')
-    def salvar(d: Rule, request: Request):
+    @router.put('/api/rules', name='salvar')
+    def salvarRegra(d: Rule, request: Request):
         with tx(True) as c:
             u = user(c, request, 'ADMIN', 'GERENTE')
-            return RegraGraduacaoService.salvar(c, d, u)
+            return RegraGraduacaoService.atualizarMinimoTreinos(c, d, u)

@@ -12,15 +12,15 @@ router = APIRouter()
 
 class GraduacaoController:
     @staticmethod
-    @router.get('/api/graduations')
-    def listar(request: Request):
+    @router.get('/api/graduations', name='listar')
+    def listarGraduacoes(request: Request):
         with tx() as c:
             u = user(c, request, 'PROFESSOR')
-            return GraduacaoService.listar(c, u)
+            return GraduacaoService.listarAlunosDoProfessor(c, u)
 
     @staticmethod
-    @router.post('/api/graduations', status_code=201)
-    def conceder(d: Graduation, request: Request):
+    @router.post('/api/graduations', status_code=201, name='conceder')
+    def confirmarGraduacao(d: Graduation, request: Request):
         with tx(True) as c:
             u = user(c, request, 'PROFESSOR')
-            return GraduacaoService.conceder(c, d, u)
+            return GraduacaoService.graduar(c, d, u)

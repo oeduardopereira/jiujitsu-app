@@ -12,11 +12,11 @@ router = APIRouter()
 
 class MatriculaController:
     @staticmethod
-    @router.get('/api/enrollments')
-    def listar(request: Request):
+    @router.get('/api/enrollments', name='listar')
+    def obterOpcoes(request: Request):
         with tx() as c:
             user(c, request, 'ADMIN', 'GERENTE')
-            return MatriculaService.listar(c)
+            return MatriculaService.montarOpcoes(c)
 
     @staticmethod
     @router.post('/api/enrollments', status_code=201)

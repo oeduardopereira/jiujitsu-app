@@ -19,15 +19,15 @@ class ChamadaController:
             return ChamadaService.listar_aulas(c, u)
 
     @staticmethod
-    @router.get('/api/lessons/{id}/attendance')
-    def abrir(id: int, request: Request):
+    @router.get('/api/lessons/{id}/attendance', name='abrir')
+    def carregarListaChamada(id: int, request: Request):
         with tx() as c:
             u = user(c, request, 'PROFESSOR')
-            return ChamadaService.abrir(c, id, u)
+            return ChamadaService.obterAlunosParaChamada(c, id, u)
 
     @staticmethod
-    @router.put('/api/lessons/{id}/attendance')
-    def confirmar(id: int, d: Attendance, request: Request):
+    @router.put('/api/lessons/{id}/attendance', name='confirmar')
+    def registrarChamada(id: int, d: Attendance, request: Request):
         with tx(True) as c:
             u = user(c, request, 'PROFESSOR')
-            return ChamadaService.confirmar(c, id, d, u)
+            return ChamadaService.salvarPresencasEmLote(c, id, d, u)

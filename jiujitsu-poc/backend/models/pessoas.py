@@ -1,6 +1,9 @@
 """Modelos de entrada e saída (Pydantic) / esquema: pessoas."""
 
+from dataclasses import dataclass, astuple
+
 from datetime import date
+from typing import TypedDict
 from pydantic import BaseModel, Field
 
 
@@ -13,3 +16,37 @@ class Person(BaseModel):
 
 
 class SalaryData(BaseModel): salary_cents:int=Field(ge=0,le=100000000)
+
+
+class GerenteDTO(TypedDict):
+    id: int
+    name: str
+    username: str
+    email: str
+    cpf: str
+    phone: str
+    birth: str
+    hired: str
+    salary_cents: int
+    shift: str
+    active: int
+
+
+@dataclass
+class Usuario:
+    nomeCompleto: str
+    nomeUsuario: str
+    email: str
+    cpf: str
+
+
+@dataclass
+class Gerente(Usuario):
+    telefone: str
+    dataNascimento: str
+    dataAdmissao: str
+    salario: int  # centavos
+    turno: str
+
+    def valores(self):
+        return astuple(self)

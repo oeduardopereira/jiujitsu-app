@@ -2,36 +2,33 @@
 
 from backend.core import fail, one, rows
 from backend.db import TZ, audit, now
-from backend.services.graduacao import progress
+from backend.services.graduacao import GraduacaoService
+from backend.repositories.agenda import AulaDAO, MatriculaDAO
+from backend.repositories.presencas import PresencaDAO
+from backend.models.aulas import ItemChamadaDTO, Aula, Presenca
 from backend.services.turmas import class_list
 from datetime import datetime, timedelta
 
 
 def lesson(c, id, prof):
-    l = one(c, 'SELECT l.*,t.name class_name FROM lessons l JOIN classes t ON t.id=l.class_id WHERE l.id=? AND l.professor_id=? AND t.professor_id=?', (id, prof, prof))
+    l = AulaDAO.buscarPorId(c, id, prof)
     if not l:
         fail('Aula não encontrada ou não autorizada.', 404)
-    return l
+    return Aula(l)
 
 
 def roster(c, l):
     if l['confirmed']:
-        return rows(c, 'SELECT a.student_id id,u.name,a.present FROM attendance a JOIN users u ON u.id=a.student_id WHERE a.lesson_id=? ORDER BY u.name', (l['id'],))
-    return rows(c, 'SELECT u.id,u.name,0 present FROM enrollments e JOIN users u ON u.id=e.student_id WHERE e.class_id=? AND e.active=1 AND u.active=1 ORDER BY u.name', (l['class_id'],))
+        return [ItemChamadaDTO(**x) for x in PresencaDAO.buscarPorAula(c, l['id'])]
+    return [ItemChamadaDTO(**x) for x in MatriculaDAO.buscarAtivasPorTurma(c, l['class_id'])]
 
 
 def lesson_phase(l, at=None):
-    at = at or now()
-    start = datetime.fromisoformat(l['starts'])
-    if l['confirmed'] or at >= start + timedelta(minutes=l['duration']):
-        return 'past'
-    if at < start:
-        return 'future'
-    return 'past' if l['status'] == 'Cancelada' else 'live'
+    return Aula(l).fase(at or now())
 
 
 def available(l):
-    return lesson_phase(l) == 'live'
+    return Aula(l).podeRegistrarChamada(now())
 
 
 def lesson_summary(l, at=None):
@@ -47,13 +44,13 @@ class ChamadaService:
         return [lesson_summary(l, at) for l in data]
 
     @staticmethod
-    def abrir(c,id,u):
+    def obterAlunosParaChamada(c,id,u):
         l = lesson(c, id, u['id'])
         summary = lesson_summary(l)
         return {'lesson': summary, 'students': roster(c, l) if summary['available'] or l['confirmed'] else [], 'available': summary['available']}
 
     @staticmethod
-    def confirmar(c,id,d,u):
+    def salvarPresencasEmLote(c,id,d,u):
         l = lesson(c, id, u['id'])
         if not available(l):
             fail('Só é possível finalizar a chamada de uma aula em andamento.', 409)
@@ -62,11 +59,11 @@ class ChamadaService:
         present = set(d.present_ids)
         if not ids or not present <= ids or len(present) != len(d.present_ids):
             fail('Lista de alunos inválida.')
-        for sid in ids:
-            c.execute('INSERT INTO attendance VALUES(?,?,?) ON CONFLICT(lesson_id,student_id) DO UPDATE SET present=excluded.present', (id, sid, int(sid in present)))
-        c.execute('UPDATE lessons SET confirmed=COALESCE(confirmed,?) WHERE id=?', (now().isoformat(), id))
+        presencas = [Presenca(id, sid, sid in present) for sid in ids]
+        PresencaDAO.salvarLote(c, presencas)
+        AulaDAO.finalizar(c, id, now().isoformat())
         audit(c, u['id'], 'aula.finalizar', id)
-        return {'present': len(present), 'absent': len(ids - present), 'eligible': [x['name'] for x in students if progress(c, x['id'])['eligible']]}
+        return {'present': len(present), 'absent': len(ids - present), 'eligible': GraduacaoService.identificarAptos(c, students)}
 
 
 class AgendamentoService:

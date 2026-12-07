@@ -2,23 +2,28 @@
 
 from backend.core import fail, one, rows
 from backend.db import audit, now
+from backend.repositories.agenda import MatriculaDAO, TurmaDAO
+from backend.repositories.alunos import AlunoDAO
+from backend.models.matriculas import OpcoesMatricula, Matricula
 
 
 class MatriculaService:
     @staticmethod
-    def listar(c):
-        return {'students': rows(c, 'SELECT u.id,u.name,s.belt FROM students s JOIN users u ON u.id=s.id WHERE u.active=1 ORDER BY u.name'), 'classes': rows(c, 'SELECT c.id,c.name,c.capacity,(SELECT COUNT(*) FROM enrollments e WHERE e.class_id=c.id AND e.active=1) enrolled FROM classes c WHERE c.active=1 ORDER BY name'), 'enrollments': rows(c, 'SELECT e.id,u.name student,t.name class_name FROM enrollments e JOIN users u ON u.id=e.student_id JOIN classes t ON t.id=e.class_id WHERE e.active=1 ORDER BY t.name,u.name')}
+    def montarOpcoes(c):
+        return OpcoesMatricula(students=AlunoDAO.buscarAtivos(c), classes=TurmaDAO.buscarAtivasComVagas(c), enrollments=MatriculaDAO.listarAtivas(c))
 
     @staticmethod
     def matricular(c,d,u):
-        t = one(c, 'SELECT * FROM classes WHERE id=? AND active=1', (d.class_id,))
-        if not t or not one(c, 'SELECT s.id FROM students s JOIN users u ON u.id=s.id WHERE s.id=? AND u.active=1', (d.student_id,)):
+        t = TurmaDAO.buscarPorId(c, d.class_id)
+        a = AlunoDAO.buscarPorId(c, d.student_id) if t else None
+        if not t or not a or not a['active']:
             fail('Aluno ou turma inexistente/inativo.')
-        if one(c, 'SELECT id FROM enrollments WHERE student_id=? AND class_id=? AND active=1', (d.student_id, d.class_id)):
+        if MatriculaDAO.existeAtiva(c, d.student_id, d.class_id):
             fail('Aluno já matriculado nesta turma.', 409)
-        if c.execute('SELECT COUNT(*) FROM enrollments WHERE class_id=? AND active=1', (d.class_id,)).fetchone()[0] >= t['capacity']:
+        if MatriculaDAO.contarAtivasPorTurma(c, d.class_id) >= t['capacity']:
             fail('Turma sem vagas.', 409)
-        c.execute('INSERT INTO enrollments(student_id,class_id) VALUES(?,?) ON CONFLICT(student_id,class_id) DO UPDATE SET active=1', (d.student_id, d.class_id))
+        matricula = Matricula(d.student_id, d.class_id)
+        MatriculaDAO.salvar(c, matricula)
         audit(c, u['id'], 'matricula.criar', f'{d.student_id}/{d.class_id}')
         return {'ok': True}
 

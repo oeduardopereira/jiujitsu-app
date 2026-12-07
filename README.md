@@ -63,12 +63,11 @@ flowchart LR
 
 ## User stories -> Código
 
-| US | Controller | Service | DTO / DAO |
-|---|---|---|---|
-| V.01 | `controllers/agenda.py` — `AgendaController.consultar_agenda` | `services/agenda.py` — `AgendaService.consultar_agenda` | `models/publicos.py` — `ResumoAulaDTO`; `repositories/agenda.py` — `AulaDAO`, `MatriculaDAO` |
-| AD.02 | `controllers/gerentes.py` — `GerenteController` | `services/gerentes.py` — `GerenteService` | `models/pessoas.py` — `Manager` |
-| G.06 | `controllers/matriculas.py` — `MatriculaController.matricular` | `services/matriculas.py` — `MatriculaService.matricular` | `models/matriculas.py` — `Enrollment` |
-| G.10 | `controllers/regras_graduacao.py` — `RegraGraduacaoController` | `services/graduacao.py` — `RegraGraduacaoService` | `models/graduacao.py` — `Rule` |
-| P.01 | `controllers/chamada.py` — `ChamadaController` | `services/aulas.py` — `ChamadaService` | `models/aulas.py` — `Attendance` |
-| P.02 | `controllers/graduacao.py` — `GraduacaoController.conceder` | `services/graduacao.py` — `GraduacaoService.conceder` | `models/graduacao.py` — `Graduation` |
-
+|US	| Controller |	Service |	Model / DAO |
+| --- | --- | --- | --- |  
+|V.01 — Agenda | [AgendaController.consultarAgenda](jiujitsu-poc/backend/controllers/agenda.py)	| [AgendaService.obterAgenda](jiujitsu-poc/backend/services/agenda.py)	| [`AulaDAO.buscarDaSemana` → `MatriculaDAO.contarAtivasPorTurmas`](jiujitsu-poc/backend/repositories/agenda.py) → ResumoAula |
+|AD.02 — Gerentes	| [`GerenteController.listarGerentes`, `cadastrarGerente`, `atualizarGerente`, `excluirGerente`](jiujitsu-poc/backend/controllers/gerentes.py)	|[`GerenteService.buscarGerentes`, `criarGerente`, `atualizarGerente`, `deletarGerente`](jiujitsu-poc/backend/services/gerentes.py) |	[`UsuarioDAO` (unicidade) e `GerenteDAO` (CRUD)](jiujitsu-poc/backend/repositories/gerentes.py) | 
+|G.06 — Matrícula	| [`MatriculaController.obterOpcoes`, `matricular`](jiujitsu-poc/backend/controllers/matriculas.py)	| [`MatriculaService.montarOpcoes`, `matricular`](jiujitsu-poc/backend/services/matriculas.py)	| AlunoDAO e [`TurmaDAO` → `MatriculaDAO.existeAtiva`, `contarAtivasPorTurma`, `salvar`](jiujitsu-poc/backend/repositories/agenda.py) |
+|G.10 — Regras	| [`RegraGraduacaoController.abrirRegrasGraduacao`, `salvarRegra`](jiujitsu-poc/backend/controllers/regras_graduacao.py) |	[`RegraGraduacaoService.listarRegras`, `atualizarMinimoTreinos`](jiujitsu-poc/backend/services/graduacao.py)	| [`RegraGraduacaoDAO.buscarRegra`, `salvar`](jiujitsu-poc/backend/repositories/graduacao.py); RegraGraduacao.setMinimoTreinos |
+|P.01 — Chamada |	[`ChamadaController.carregarListaChamada`, `registrarChamada`](jiujitsu-poc/backend/controllers/chamada.py) |	[`ChamadaService.obterAlunosParaChamada`, `salvarPresencasEmLote`](jiujitsu-poc/backend/services/aulas.py) |	AulaDAO, MatriculaDAO, [PresencaDAO.salvarLote](jiujitsu-poc/backend/repositories/presencas.py)→ AulaDAO.finalizar → GraduacaoService.identificarAptos |
+|P.02 — Graduação	| [`GraduacaoController.listarGraduacoes`, `confirmarGraduacao`](jiujitsu-poc/backend/controllers/graduacao.py)	| [`GraduacaoService.listarAlunosDoProfessor`, `avaliarElegibilidade`, `graduar`](jiujitsu-poc/backend/services/graduacao.py)	| MatriculaDAO, AlunoDAO, PresencaDAO, [`RegraGraduacaoDAO`, `FaturaDAO`, `GraduacaoDAO.salvar`](jiujitsu-poc/backend/repositories/graduacao.py) → AlunoDAO.atualizar |

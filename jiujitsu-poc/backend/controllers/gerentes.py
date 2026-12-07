@@ -12,29 +12,29 @@ router = APIRouter()
 
 class GerenteController:
     @staticmethod
-    @router.get('/api/managers')
-    def listar(request: Request, q: str=''):
+    @router.get('/api/managers', name='listar')
+    def listarGerentes(request: Request, q: str=''):
         with tx() as c:
             user(c, request, 'ADMIN')
-            return GerenteService.listar(c, q)
+            return GerenteService.buscarGerentes(c, q)
 
     @staticmethod
-    @router.post('/api/managers', status_code=201)
-    def criar(d: Manager, request: Request):
+    @router.post('/api/managers', status_code=201, name='criar')
+    def cadastrarGerente(d: Manager, request: Request):
         with tx(True) as c:
             u = user(c, request, 'ADMIN')
-            return GerenteService.criar(c, d, u)
+            return GerenteService.criarGerente(c, d, u)
 
     @staticmethod
-    @router.put('/api/managers/{id}')
-    def atualizar(id: int, d: Manager, request: Request):
+    @router.put('/api/managers/{id}', name='atualizar')
+    def atualizarGerente(id: int, d: Manager, request: Request):
         with tx(True) as c:
             u = user(c, request, 'ADMIN')
-            return GerenteService.atualizar(c, id, d, u)
+            return GerenteService.atualizarGerente(c, id, d, u)
 
     @staticmethod
-    @router.delete('/api/managers/{id}')
-    def inativar(id: int, request: Request):
+    @router.delete('/api/managers/{id}', name='inativar')
+    def excluirGerente(id: int, request: Request):
         with tx(True) as c:
             u = user(c, request, 'ADMIN')
-            return GerenteService.inativar(c, id, u)
+            return GerenteService.deletarGerente(c, id, u)
