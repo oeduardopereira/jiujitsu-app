@@ -1,5 +1,9 @@
 # Tatame
 
+## Stack
+
+O sistema foi desenvolvido utilizando **Python** com o framework **FastAPI** no backend, com API REST, seguindo a arquitetura MVC. O frontend foi desenvolvido com **React**, **JavaScript**, **HTML** e **CSS**, enquanto a persistência dos dados é realizada por meio do **SQLite**. A aplicação utiliza **Docker** e **Docker Compose** para padronizar o ambiente de execução e facilitar o deploy.
+
 ## Executar localmente
 
 Clone o repositório:
