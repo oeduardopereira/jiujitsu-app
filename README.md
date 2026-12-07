@@ -37,15 +37,38 @@ Todas usam a **senha** `Demo123!`:
 
 Visitantes não precisam fazer login. A conta `ana` tem portal privado, progresso, faturas, turmas, histórico e solicitações. `bruno` possui uma fatura vencida. Todas as contas de exemplo usam a mesma senha.
 
-## Rastreabilidade
+## Rotas API
 
 | História | Endpoint(s) |
 |---|---|
-| U.01 | POST /api/login, GET /api/me, POST /api/logout |
 | V.01 | GET /api/public/agenda |
-| V.02 | GET /api/public/classes |
 | AD.02 | GET/POST /api/managers, PUT/DELETE /api/managers/{id} |
 | G.06 | GET/POST /api/enrollments |
 | G.10 | GET/PUT /api/rules |
 | P.01 | GET /api/lessons, GET/PUT /api/lessons/{id}/attendance |
 | P.02 | GET/POST /api/graduations |
+
+## Diagrama do disign do sistema
+
+```mermaid
+flowchart LR
+    V[View - React] -->|HTTP/JSON| C[Controllers - APIRouter]
+    C --> S[Services - regras de negócio]
+    C --> M[Models - DTOs Pydantic]
+    S --> M
+    S --> R[DAOs existentes]
+    R --> D[(SQLite)]
+    S -->|SQL direto existente| D
+```
+
+## User stories -> Código
+
+| US | Controller | Service | DTO / DAO |
+|---|---|---|---|
+| V.01 | `controllers/agenda.py` — `AgendaController.consultar_agenda` | `services/agenda.py` — `AgendaService.consultar_agenda` | `models/publicos.py` — `ResumoAulaDTO`; `repositories/agenda.py` — `AulaDAO`, `MatriculaDAO` |
+| AD.02 | `controllers/gerentes.py` — `GerenteController` | `services/gerentes.py` — `GerenteService` | `models/pessoas.py` — `Manager` |
+| G.06 | `controllers/matriculas.py` — `MatriculaController.matricular` | `services/matriculas.py` — `MatriculaService.matricular` | `models/matriculas.py` — `Enrollment` |
+| G.10 | `controllers/regras_graduacao.py` — `RegraGraduacaoController` | `services/graduacao.py` — `RegraGraduacaoService` | `models/graduacao.py` — `Rule` |
+| P.01 | `controllers/chamada.py` — `ChamadaController` | `services/aulas.py` — `ChamadaService` | `models/aulas.py` — `Attendance` |
+| P.02 | `controllers/graduacao.py` — `GraduacaoController.conceder` | `services/graduacao.py` — `GraduacaoService.conceder` | `models/graduacao.py` — `Graduation` |
+
